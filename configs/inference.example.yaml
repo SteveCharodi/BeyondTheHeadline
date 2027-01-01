@@ -1,0 +1,8 @@
+# Reuse a fitted checkpoint without re-tuning thresholds.
+name: heldout
+mode: inference
+labels: configs/labels.txt
+sources:
+  - split: test
+    documents: data/raw/test/EN/raw-documents
+    list: data/raw/test/EN/images.txt

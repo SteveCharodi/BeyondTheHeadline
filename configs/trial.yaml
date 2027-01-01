@@ -1,0 +1,7 @@
+name: trial
+mode: trial
+labels: configs/labels.txt
+sources:
+  - split: trial
+    documents: data/raw/trial/EN/raw-documents
+    annotations: data/raw/trial/EN/subtask-2-annotations.txt

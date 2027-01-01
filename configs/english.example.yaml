@@ -1,0 +1,14 @@
+# Adapt these paths to the unpacked files. The trial set is never included.
+name: english
+mode: experiment
+labels: configs/labels.txt
+sources:
+  - split: train
+    documents: data/raw/train/EN/raw-documents
+    annotations: data/raw/train/EN/subtask-2-annotations.txt
+    # pairs: data/raw/train/EN/pairs.tsv  # optional, image<TAB>article
+  # Repeat the train entry for additional batches.
+  - split: dev
+    documents: data/raw/dev/EN/raw-documents
+    list: data/raw/dev/EN/images.txt
+    # When labels are released, replace list with annotations.

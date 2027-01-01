@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News framing · Sample review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4ee;color:#192f34;font:16px/1.5 system-ui,sans-serif}
+header{background:#19393a;color:#fff}
+nav,main{max-width:1180px;margin:auto;padding:22px 4%}
+nav,.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav strong{font:600 1.4rem Georgia,serif}
+nav span{color:#f7d8a1;font-size:.88rem}
+.controls{margin:5px 0 30px}
+button,select{font:inherit;background:white;border:1px solid #bec9c5;border-radius:6px;padding:.45em .7em;color:inherit;cursor:pointer}
+select{max-width:100%;margin-right:auto}
+button:hover{background:#e5efeb}
+h1{font:500 clamp(26px,3vw,40px)/1.14 Georgia,serif;margin:12px 0 28px;max-width:960px}
+h2,.meta{font-size:.77rem;letter-spacing:.11em;text-transform:uppercase;color:#32635f}
+h2{margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4%}
+section{min-width:0}
+section h2:first-child{margin-top:0}
+img{display:block;width:100%;max-height:420px;object-fit:contain;background:#e8e9e3;border-radius:6px}
+.note,small{font-size:.88rem;color:#52666b}
+ol{list-style:none;padding:0}
+li{padding:16px 18px;margin:12px 0;background:white;border-left:3px solid #42837a}
+li p{margin:6px 0 0}
+a{color:#23635d}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:9px 0;border-top:1px solid #d5dad4}
+th{width:36%;font-weight:500}
+.tag{display:inline-block;padding:3px 8px;margin:2px 6px 2px 0;border-radius:4px;background:#e6e8e7;font-size:.84rem}
+.hit{background:#d6eae3;color:#144a3c}
+.extra{background:#f9e2d4;color:#883c10}
+footer{padding:20px 0;color:#52666b;font-size:.85rem}
+@media(max-width:740px){.grid{display:block}section{margin-bottom:24px}.controls{gap:6px}select{width:100%}}
+</style>
+</head>
+<body>
+<header><nav><strong>News framing / 2a</strong><span>$status</span></nav></header>
+<main>
+<div class="controls">
+<select aria-label="Select sample" id="sample">$options</select>
+<button id="prev" type="button">← Previous</button>
+<button id="next" type="button">Next →</button>
+</div>
+$cards
+<footer>Green denotes annotated frames. Orange denotes predictions absent from the annotations. Grey denotes an empty set.</footer>
+</main>
+<script>
+const picker = document.getElementById("sample");
+const cards = Array.from(document.querySelectorAll("article"));
+function show(i) {
+  const idx = (i + cards.length) % cards.length;
+  picker.selectedIndex = idx;
+  cards.forEach((card,j) => {card.hidden = j !== idx});
+}
+picker.onchange = () => show(picker.selectedIndex);
+document.getElementById("prev").onclick = () => show(picker.selectedIndex - 1);
+document.getElementById("next").onclick = () => show(picker.selectedIndex + 1);
+document.addEventListener("keydown", event => {
+  if (event.target === picker) return;
+  if (event.key === "ArrowRight") show(picker.selectedIndex + 1);
+  if (event.key === "ArrowLeft") show(picker.selectedIndex - 1);
+});
+show(0);
+</script>
+</body>
+</html>

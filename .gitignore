@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+cache/
+outputs/
+data/raw/
+data/*.jsonl
+configs/english.yaml
+configs/inference.yaml
+.env

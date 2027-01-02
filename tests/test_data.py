@@ -78,17 +78,26 @@ def test_sentence_choices_and_cache_key():
         "Another paragraph.",
     ]
     choices = selections([0.6, 0.1, 0.9, 0.7], 3, 42, "a1b2c3")
-    assert choices["guided"] == [0, 2, 3]
+    assert choices["topk"] == [0, 2, 3]
     assert choices["first"] == [0, 1, 2]
     assert len(set(choices["random"])) == 3
-    assert selections([], 3, 42, "a1b2c3")["guided"] == []
+    assert selections([], 3, 42, "a1b2c3")["topk"] == []
     cfg = read_yaml("configs/experiment.yaml")
     data = [row(0, "a", "i")]
     key = feature_id(data, cfg)
     data[0]["labels"] = ["Political"]
     assert feature_id(data, cfg) == key
-    cfg["encoder"]["top_k"] = 1
+    cfg["encoder"]["temperature"] = 0.1
     assert feature_id(data, cfg) != key
+    key = feature_id(data, cfg)
+    cfg["encoder"]["top_k"] = 1
+    assert feature_id(data, cfg) == key
+    cfg["training"]["sentence_controls"] = True
+    assert feature_id(data, cfg) != key
+    for invalid in [0, -0.5, float("nan"), float("inf")]:
+        cfg["encoder"]["temperature"] = invalid
+        with pytest.raises(ValueError, match="temperature"):
+            feature_id(data, cfg)
 
 
 @pytest.mark.skipif(not Path("data/raw/trial/EN").exists(), reason="Official trial not unpacked")

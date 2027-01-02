@@ -39,7 +39,7 @@ def shuffled_indices(groups, rng):
 
 @torch.inference_mode()
 def mismatch(heads, blocks, indices, permutations):
-    """Only opening-based fusion is tested. Guided texts depend on the image."""
+    """Shuffle uniformly pooled articles. Guided vectors depend on the paired image."""
     image = blocks["image"][indices]
     text = blocks["_late_text"][indices]
     pairs = [torch.cat((image, text[p]), dim=1) for p in permutations]

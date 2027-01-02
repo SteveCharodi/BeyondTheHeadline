@@ -93,6 +93,8 @@ def parse_source(source, labels):
             "labels": tags if annotated else None,
             "image_hash": digest(img.read_bytes()),
             "article_hash": digest(re.sub(r"\s+", " ", title + " " + body).strip()),
+            # Pooling depends on paragraph and headline boundaries. Grouping ignores them.
+            "text_hash": digest([title, body]),
             "fold": None,
         }
 

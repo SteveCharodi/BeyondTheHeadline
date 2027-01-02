@@ -1,4 +1,4 @@
-"""Build a local, readable view of out-of-fold predictions and sentence retrieval."""
+"""Show out-of-fold predictions and the weight of every sentence in the article."""
 
 from __future__ import annotations
 
@@ -53,9 +53,10 @@ def render_card(row, trace, error, folder, index):
     gold = error["gold"]
     model_names = {
         "image": "Image only",
-        "early": "Early fusion",
-        "late": "Late fusion",
-        "guided": "Image-guided",
+        "early": "Early · uniform",
+        "late": "Late · uniform",
+        "guided": "Image-guided weighting",
+        "topk": "Top CLIP scores",
         "first": "First sentences",
         "random": "Random sentences",
     }
@@ -64,11 +65,19 @@ def render_card(row, trace, error, folder, index):
         for key, name in model_names.items()
         if key in error["predicted"]
     )
-    items = "".join(
-        f'<li><small>Sentence {s["index"] + 1} &middot; cosine {s["similarity"]:.3f}</small>'
-        f'<p>{escape(s["text"])}</p></li>'
-        for s in trace["guided_sentences"]
-    )
+    units = trace["guided_sentences"]
+    items = []
+    for s in sorted(units, key=lambda unit: -unit["weight"]):
+        label = "Headline" if s["index"] is None else f'Sentence {s["index"] + 1}'
+        items.append(
+            f'<li><strong>{s["weight"]:.2%}</strong> &nbsp; '
+            f'<small>{label} &middot; CLIP cosine {s["similarity"]:.3f}</small>'
+            f'<p>{escape(s["text"])}</p></li>'
+        )
+    key = "modernbert" if "modernbert" in trace["token_counts"] else "minilm"
+    encoder = "ModernBERT" if key == "modernbert" else "MiniLM"
+    tokens = trace["token_counts"][key]
+    window_label = "window" if tokens["windows"] == 1 else "windows"
     return f"""
     <article {'hidden' if index else ''}>
       <div class="meta">Fold {row['fold'] + 1} &nbsp; / &nbsp; {escape(row['image_name'])}</div>
@@ -81,10 +90,13 @@ def render_card(row, trace, error, folder, index):
           <table>{predictions}</table>
         </section>
         <section>
-          <h2>Selected passages</h2>
-          <p class="note">CLIP selected {len(trace['guided_sentences'])} of {trace['sentence_count']}
-          sentences. Shown in article order. Cosine measures similarity, not confidence.</p>
-          <ol>{items or '<li>Only the headline was available.</li>'}</ol>
+          <h2>Image-guided sentence weights</h2>
+          <p class="note">{encoder} encoded {tokens['encoded_tokens']} of {tokens['input_tokens']}
+          content tokens in {tokens['windows']} {window_label}.
+          All {len(units)} text units appear below, highest weight first.
+          Uniform pooling gives each unit {1 / len(units):.2%}. Guided weights measure
+          the contribution to the article vector, separate from frame probabilities.</p>
+          <ol>{''.join(items)}</ol>
           <a href="{local_link(row['article_path'], folder)}" target="_blank" rel="noopener">Read original article &#8599;</a>
         </section>
       </div>

@@ -6,6 +6,8 @@ import numpy as np
 import torch
 from torch import nn
 
+from .encode import CONTROL_KEYS
+
 
 def targets(rows, labels):
     if any(row["labels"] is None for row in rows):
@@ -15,9 +17,10 @@ def targets(rows, labels):
 
 def inputs(features, controls):
     image = features["image"]
-    text = features["opening"]
+    text = features["uniform"]
     blocks = {"image": image, "_late_text": text, "early": np.column_stack((image, text))}
-    for key in ("guided", "first", "random") if controls else ("guided",):
+    variants = ("guided", *CONTROL_KEYS) if controls else ("guided",)
+    for key in variants:
         blocks[key] = np.column_stack((image, features[key]))
     return {name: torch.as_tensor(x, dtype=torch.float32) for name, x in blocks.items()}
 

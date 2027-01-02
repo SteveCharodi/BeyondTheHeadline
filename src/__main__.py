@@ -23,6 +23,11 @@ def parse_args(argv=None):
     parser.add_argument("--offline", action="store_true", help="Only load locally cached encoders")
     parser.add_argument("--refresh", action="store_true", help="Recompute features")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), help="Override encoder device")
+    parser.add_argument(
+        "--text-encoder",
+        choices=("minilm", "modernbert"),
+        help="Use independent MiniLM sentences or contextual ModernBERT sentences",
+    )
     return parser.parse_args(argv)
 
 
@@ -50,14 +55,21 @@ def main(argv=None):
     dataset, cfg = read_yaml(args.data), read_yaml(args.config)
     if args.device:
         cfg["encoder"]["device"] = args.device
+    if args.text_encoder:
+        cfg["encoder"]["text_encoder"] = args.text_encoder
     validate(dataset, cfg)
-    out = Path("outputs") / dataset["name"]
+    text_encoder = cfg["encoder"].get("text_encoder", "minilm")
+    if text_encoder not in ("minilm", "modernbert"):
+        raise ValueError("Choose minilm or modernbert for encoder.text_encoder")
+    # Keep the original MiniLM outputs and checkpoints intact across experiments.
+    suffix = "_modernbert" if text_encoder == "modernbert" else ""
+    out = Path("outputs") / (dataset["name"] + suffix)
     mode = dataset["mode"]
     labels = read_labels(dataset["labels"])
     if mode == "inference" and args.stage in ("train", "evaluate"):
         raise ValueError("Use predict for held-out data")
     if mode == "inference" and args.stage in ("run", "predict") and not args.checkpoint:
-        raise ValueError("Inference needs --checkpoint outputs/english/heads.pt")
+        raise ValueError(f"Inference needs --checkpoint outputs/english{suffix}/heads.pt")
     if args.checkpoint and args.stage not in ("predict", "run"):
         raise ValueError("--checkpoint applies only to prediction")
     if args.checkpoint and args.stage == "run" and mode != "inference":
@@ -81,9 +93,12 @@ def main(argv=None):
     from .train import train, training_rows
     from .evaluate import evaluate
     from .review import render_review
+    from .encode import encode, feature_spec, load_features
 
     if args.stage == "evaluate":
         selected = read_json(out / "selection.json")
+        if selected["features"] != feature_spec(cfg):
+            raise ValueError("Text features changed. Rerun encode and train before evaluating.")
         if selected["train_hash"] != digest(training_rows(rows)) or selected["labels"] != labels:
             raise ValueError("Training manifest changed. Rerun train first.")
         evaluate(training_rows(rows), labels, out)
@@ -91,7 +106,6 @@ def main(argv=None):
         return
 
     import torch
-    from .encode import encode, load_features
     from .predict import predict
 
     torch.set_num_threads(1)

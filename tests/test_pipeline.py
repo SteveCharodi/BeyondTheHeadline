@@ -73,7 +73,7 @@ def fixture_data():
     rng = np.random.default_rng(9)
     features = {
         key: rng.normal(size=(len(rows), 512 if key == "image" else 384)).astype(np.float32)
-        for key in ("image", "opening", "first", "guided", "random")
+        for key in ("image", "uniform", "first", "guided", "topk", "random")
     }
     return rows, features
 
@@ -82,12 +82,12 @@ def test_train_evaluate_and_restore_without_held_out_labels(tmp_path):
     torch.set_num_threads(1)
     cfg = read_yaml("configs/experiment.yaml")
     cfg["folds"] = 3
-    cfg["training"]["epochs"] = 2
+    cfg["training"].update(epochs=2, sentence_controls=True)
     cfg["evaluation"]["shuffle_repeats"] = 4
     rows, features = fixture_data()
     train(rows, features, LABELS, cfg, "experiment", tmp_path)
     summary = evaluate(training_rows(rows), LABELS, tmp_path)
-    assert set(summary) == {"image", "early", "late", "guided", "first", "random"}
+    assert set(summary) == {"image", "early", "late", "guided", "topk", "first", "random"}
     assert summary["early"]["shuffled"]["repeats"] == 4
     with np.load(tmp_path / "oof.npz", allow_pickle=False) as data:
         assert data["gold"].shape == (12, 14)

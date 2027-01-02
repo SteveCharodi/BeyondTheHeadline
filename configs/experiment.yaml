@@ -4,9 +4,19 @@ encoder:
   device: auto
   clip: openai/clip-vit-base-patch32
   clip_revision: 3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268
+  # Override with --text-encoder modernbert for joint article encoding.
+  text_encoder: modernbert
   minilm: sentence-transformers/all-MiniLM-L6-v2
   minilm_revision: c9745ed1d9f207416be6d2e6f8de32d1f16199bf
+  # Maximum MiniLM window including special tokens. All windows are encoded.
   max_tokens: 256
+  modernbert: nomic-ai/modernbert-embed-base
+  modernbert_revision: d556a88e332558790b210f7bdbe87da2fa94a8d8
+  # One document window at a time, including the task prefix and boundary tokens.
+  modernbert_max_tokens: 4096
+  # Softmax temperature for CLIP image-sentence cosine similarities.
+  temperature: 0.01
+  # Only used by the optional sentence selection controls.
   top_k: 3
   batch_size: 32
 training:
@@ -16,8 +26,8 @@ training:
   batch_size: 32
   lr: 0.003
   weight_decay: 0.01
-  # Matched sentence-count controls for the guided experiment
-  sentence_controls: true
+  # Set to true to also evaluate top-k, first-k and random-k selection.
+  sentence_controls: false
 evaluation:
   thresholds: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
                0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
